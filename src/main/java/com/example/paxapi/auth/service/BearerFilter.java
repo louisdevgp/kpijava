@@ -18,7 +18,7 @@ import java.util.Map;
 public class BearerFilter implements Filter {
 
   private final JwtUtil jwt;
-  private final List<String> open = List.of("/api/auth/login", "/actuator/health");
+  private final List<String> open = List.of("/api/auth/login", "/actuator/health", "/health");
 
   public BearerFilter(JwtUtil jwt) { this.jwt = jwt; }
 

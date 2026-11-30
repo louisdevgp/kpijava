@@ -10,11 +10,11 @@ import java.time.LocalDateTime;
 
 public interface TimelineRepo extends JpaRepository<GreenpayTimelineView, Id> {
 
-  Page<GreenpayTimelineView> findById_CapturedAtBetweenOrderById_CapturedAtAsc(
+  Page<GreenpayTimelineView> findById_EventTimeBetweenOrderById_EventTimeAsc(
       LocalDateTime from, LocalDateTime to, Pageable pageable
   );
 
-  Page<GreenpayTimelineView> findById_TerminalSnAndId_CapturedAtBetweenOrderById_CapturedAtAsc(
+  Page<GreenpayTimelineView> findById_TerminalSnAndId_EventTimeBetweenOrderById_EventTimeAsc(
       String sn, LocalDateTime from, LocalDateTime to, Pageable pageable
   );
 }

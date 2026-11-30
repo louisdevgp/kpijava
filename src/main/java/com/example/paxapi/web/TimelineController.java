@@ -25,7 +25,7 @@ public class TimelineController {
       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to,
       Pageable pageable
   ) {
-    return repo.findById_CapturedAtBetweenOrderById_CapturedAtAsc(from, to, pageable);
+    return repo.findById_EventTimeBetweenOrderById_EventTimeAsc(from, to, pageable);
   }
 
   // Un TPE sur une fenêtre
@@ -37,6 +37,6 @@ public class TimelineController {
       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to,
       Pageable pageable
   ) {
-    return repo.findById_TerminalSnAndId_CapturedAtBetweenOrderById_CapturedAtAsc(sn, from, to, pageable);
+    return repo.findById_TerminalSnAndId_EventTimeBetweenOrderById_EventTimeAsc(sn, from, to, pageable);
   }
 }

@@ -1,7 +1,16 @@
 package com.example.paxapi.goinsight.domain;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.EmbeddedId;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.Immutable;
 
 import java.io.Serializable;
@@ -11,11 +20,18 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "vw_greenpay_timeline")
 @Immutable
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class GreenpayTimelineView {
 
   @EmbeddedId
   private Id id;
+
+  @Column(name = "tid", length = 64)
+  private String tid;
 
   @Column(name = "merchant", length = 128)
   private String merchant;
@@ -26,49 +42,38 @@ public class GreenpayTimelineView {
   @Column(name = "status", length = 64)
   private String status;
 
-  @Column(name = "printer", length = 64)
-  private String printer;
-
   @Column(name = "location_raw", length = 128)
   private String locationRaw;
 
   private Double latitude;
   private Double longitude;
 
-  @Column(name = "geofence", length = 64)
-  private String geofence;
+  @Column(name = "geofence")
+  private Boolean geofence;
 
-  @Column(name = "battery_healthy", length = 64)
-  private String batteryHealthy;
+  @Column(name = "battery", precision = 5, scale = 2)
+  private BigDecimal battery;
 
-  @Column(name = "offline_duration", length = 64)
-  private String offlineDuration;
+  @Column(name = "online_status")
+  private Integer onlineStatus;
 
-  @Column(name = "mobile_carrier", length = 64)
-  private String mobileCarrier;
+  @Column(name = "network", length = 32)
+  private String network;
 
-  @Column(name = "iccid", length = 64)
-  private String iccid;
-
-  @Column(name = "`signal`", length = 64)
-  private String signal;
-
-  @Column(name = "is_charging")
-  private Boolean isCharging;
-
-  @Column(name = "battery_rate_avg", precision = 5, scale = 2)
-  private BigDecimal batteryRateAvg;
-
-  @Column(name = "battery_rate_consume", precision = 5, scale = 2)
-  private BigDecimal batteryRateConsume;
+  @Column(name = "mac_address", length = 64)
+  private String macAddress;
 
   @Embeddable
-  @Getter @Setter @NoArgsConstructor @AllArgsConstructor @EqualsAndHashCode
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @EqualsAndHashCode
   public static class Id implements Serializable {
     @Column(name = "terminal_sn", length = 64, nullable = false)
     private String terminalSn;
 
-    @Column(name = "captured_at", nullable = false)
-    private LocalDateTime capturedAt;
+    @Column(name = "event_time", nullable = false)
+    private LocalDateTime eventTime;
   }
 }

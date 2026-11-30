@@ -18,6 +18,22 @@ public class KpiPolicyService {
     return repo.findAll(pageable);
   }
 
+  public Page<KpiPolicy> list(String search, String status, Pageable pageable) {
+    boolean hasSearch = search != null && !search.isBlank();
+    boolean hasStatus = status != null && !status.isBlank();
+
+    if (hasSearch && hasStatus) {
+      return repo.findByNameContainingIgnoreCaseAndStatus(search, status, pageable);
+    }
+    if (hasSearch) {
+      return repo.findByNameContainingIgnoreCase(search, pageable);
+    }
+    if (hasStatus) {
+      return repo.findByStatus(status, pageable);
+    }
+    return repo.findAll(pageable);
+  }
+
   public Optional<KpiPolicy> get(Long id) {
     return repo.findById(id);
   }

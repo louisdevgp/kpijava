@@ -1,6 +1,6 @@
 package com.example.paxapi.scheduler;
 
-import com.example.paxapi.goinsight.service.GoinsightGreenpayIngestionService;
+import com.example.paxapi.terminal.TerminalIngestionService;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,9 +15,9 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class IngestionCoordinator {
 
-  private final GoinsightGreenpayIngestionService ingestion;
+  private final TerminalIngestionService ingestion;
 
-  @Value("${goinsight.greenpay.ingestion.max-run-minutes:25}")
+  @Value("${terminal.ingestion.max-run-minutes:25}")
   private int maxRunMinutes;
 
   private volatile boolean running = false;
@@ -78,7 +78,7 @@ public class IngestionCoordinator {
     lastSuccess = null;
 
     try {
-      int count = ingestion.ingestAll(full);
+      int count = ingestion.ingestAll();
       lastCount = count;
       lastSuccess = true;
       log.info("Ingestion finished (reason={}, full={}, count={})", triggerReason, full, count);

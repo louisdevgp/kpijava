@@ -10,7 +10,10 @@ import java.math.BigInteger;
 import java.sql.Date;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Repository
 public class KpiReadDaoImpl implements KpiReadDao {
@@ -19,8 +22,9 @@ public class KpiReadDaoImpl implements KpiReadDao {
   private EntityManager em;
 
   @Override
-  public Page<DailyRow> daily(LocalDate date, Pageable pageable) {
+  public Page<DailyRow> daily(LocalDate date, String search, String status, Pageable pageable) {
     LocalDate d = (date == null ? LocalDate.now() : date);
+    Where where = dailyWhere(d, search, status);
 
     String baseSelect = """
         SELECT date,
@@ -31,21 +35,15 @@ public class KpiReadDaoImpl implements KpiReadDao {
                checks,
                decision,
                score,
-               internet_ok,
                tpe_on_ok,
                geofence_ok,
-               battery_ok,
-               printer_ok,
-               paper_ok
+               battery_ok
         FROM vw_tpe_daily_kpi
-        WHERE date = :d
+        """ + where.sql + """
         ORDER BY terminal_sn
         """;
 
-    String countSql = "SELECT COUNT(*) FROM vw_tpe_daily_kpi WHERE date = :d";
-
-    Query q = em.createNativeQuery(baseSelect)
-        .setParameter("d", Date.valueOf(d))
+    Query q = applyParams(em.createNativeQuery(baseSelect), where.params)
         .setFirstResult((int) pageable.getOffset())
         .setMaxResults(pageable.getPageSize());
 
@@ -60,25 +58,29 @@ public class KpiReadDaoImpl implements KpiReadDao {
           (String) r[2],
           toInt(r[3]), toInt(r[4]), toInt(r[5]),
           toInt(r[6]), toInt(r[7]),
-          toBool(r[8]), toBool(r[9]), toBool(r[10]),
-          toBool(r[11]), toBool(r[12]), toBool(r[13])
+          toBool(r[8]), toBool(r[9]), toBool(r[10])
       );
       content.add(dto);
     }
 
-    Number total = (Number) em.createNativeQuery(countSql)
-        .setParameter("d", Date.valueOf(d))
-        .getSingleResult();
+    Number total = (Number) applyParams(
+        em.createNativeQuery("SELECT COUNT(*) FROM vw_tpe_daily_kpi " + where.sql),
+        where.params
+    ).getSingleResult();
 
     return new PageImpl<>(content, pageable, total.longValue());
   }
 
   @Override
-  public Page<WeeklyRow> weekly(LocalDate weekStart, Pageable pageable) {
-    // par défaut, semaine du jour courant (lundi)
+  public Page<WeeklyRow> weekly(LocalDate weekStart, String search, String status, String sortBy, String order, Pageable pageable) {
+    // par defaut, semaine du jour courant (lundi)
     LocalDate ws = (weekStart == null)
         ? LocalDate.now().minusDays(LocalDate.now().getDayOfWeek().getValue() % 7)
         : weekStart;
+
+    Where where = weeklyWhere(ws, search, status);
+    String orderCol = resolveWeeklyOrder(sortBy);
+    String orderDir = "desc".equalsIgnoreCase(order) ? "DESC" : "ASC";
 
     String baseSelect = """
         SELECT week_start,
@@ -89,14 +91,10 @@ public class KpiReadDaoImpl implements KpiReadDao {
                decision,
                score
         FROM vw_tpe_weekly_kpi
-        WHERE week_start = :ws
-        ORDER BY terminal_sn
-        """;
+        """ + where.sql + """
+        ORDER BY """ + orderCol + " " + orderDir + ", terminal_sn ASC";
 
-    String countSql = "SELECT COUNT(*) FROM vw_tpe_weekly_kpi WHERE week_start = :ws";
-
-    Query q = em.createNativeQuery(baseSelect)
-        .setParameter("ws", Date.valueOf(ws))
+    Query q = applyParams(em.createNativeQuery(baseSelect), where.params)
         .setFirstResult((int) pageable.getOffset())
         .setMaxResults(pageable.getPageSize());
 
@@ -114,11 +112,138 @@ public class KpiReadDaoImpl implements KpiReadDao {
       content.add(dto);
     }
 
-    Number total = (Number) em.createNativeQuery(countSql)
-        .setParameter("ws", Date.valueOf(ws))
-        .getSingleResult();
+    Number total = (Number) applyParams(
+        em.createNativeQuery("SELECT COUNT(*) FROM vw_tpe_weekly_kpi " + where.sql),
+        where.params
+    ).getSingleResult();
 
     return new PageImpl<>(content, pageable, total.longValue());
+  }
+
+  @Override
+  public Counts dailyCounts(LocalDate date, String search, String status) {
+    LocalDate d = (date == null ? LocalDate.now() : date);
+    Where where = dailyWhere(d, search, status);
+    long total = ((Number) applyParams(
+        em.createNativeQuery("SELECT COUNT(*) FROM vw_tpe_daily_kpi " + where.sql),
+        where.params
+    ).getSingleResult()).longValue();
+
+    String st = normalizeStatus(status);
+    if ("available".equals(st)) {
+      return new Counts(total, total, 0);
+    }
+    if ("unavailable".equals(st)) {
+      return new Counts(total, 0, total);
+    }
+
+    long available = ((Number) applyParams(
+        em.createNativeQuery("SELECT COUNT(*) FROM vw_tpe_daily_kpi " + where.sql + " AND decision = 1"),
+        where.params
+    ).getSingleResult()).longValue();
+    long unavailable = ((Number) applyParams(
+        em.createNativeQuery("SELECT COUNT(*) FROM vw_tpe_daily_kpi " + where.sql + " AND decision = 0"),
+        where.params
+    ).getSingleResult()).longValue();
+    return new Counts(total, available, unavailable);
+  }
+
+  @Override
+  public Counts weeklyCounts(LocalDate weekStart, String search, String status) {
+    LocalDate ws = (weekStart == null)
+        ? LocalDate.now().minusDays(LocalDate.now().getDayOfWeek().getValue() % 7)
+        : weekStart;
+    Where where = weeklyWhere(ws, search, status);
+    long total = ((Number) applyParams(
+        em.createNativeQuery("SELECT COUNT(*) FROM vw_tpe_weekly_kpi " + where.sql),
+        where.params
+    ).getSingleResult()).longValue();
+
+    String st = normalizeStatus(status);
+    if ("available".equals(st)) {
+      return new Counts(total, total, 0);
+    }
+    if ("unavailable".equals(st)) {
+      return new Counts(total, 0, total);
+    }
+
+    long available = ((Number) applyParams(
+        em.createNativeQuery("SELECT COUNT(*) FROM vw_tpe_weekly_kpi " + where.sql + " AND decision = 1"),
+        where.params
+    ).getSingleResult()).longValue();
+    long unavailable = ((Number) applyParams(
+        em.createNativeQuery("SELECT COUNT(*) FROM vw_tpe_weekly_kpi " + where.sql + " AND decision = 0"),
+        where.params
+    ).getSingleResult()).longValue();
+    return new Counts(total, available, unavailable);
+  }
+
+  private static class Where {
+    String sql;
+    Map<String, Object> params = new HashMap<>();
+  }
+
+  private Where dailyWhere(LocalDate date, String search, String status) {
+    Where w = new Where();
+    StringBuilder sb = new StringBuilder("WHERE date = :d");
+    w.params.put("d", Date.valueOf(date));
+    appendSearch(sb, w.params, search);
+    appendStatus(sb, w.params, status);
+    w.sql = sb.toString();
+    return w;
+  }
+
+  private Where weeklyWhere(LocalDate weekStart, String search, String status) {
+    Where w = new Where();
+    StringBuilder sb = new StringBuilder("WHERE week_start = :ws");
+    w.params.put("ws", Date.valueOf(weekStart));
+    appendSearch(sb, w.params, search);
+    appendStatus(sb, w.params, status);
+    w.sql = sb.toString();
+    return w;
+  }
+
+  private void appendSearch(StringBuilder sb, Map<String, Object> params, String search) {
+    if (search == null || search.isBlank()) return;
+    sb.append(" AND (LOWER(terminal_sn) LIKE :q OR LOWER(merchant) LIKE :q)");
+    params.put("q", "%" + search.toLowerCase(Locale.ROOT) + "%");
+  }
+
+  private void appendStatus(StringBuilder sb, Map<String, Object> params, String status) {
+    String st = normalizeStatus(status);
+    if ("available".equals(st)) {
+      sb.append(" AND decision = 1");
+    } else if ("unavailable".equals(st)) {
+      sb.append(" AND decision = 0");
+    }
+  }
+
+  private static String normalizeStatus(String status) {
+    if (status == null) return null;
+    String s = status.trim().toLowerCase(Locale.ROOT);
+    if (s.isBlank() || "all".equals(s)) return null;
+    if ("available".equals(s)) return "available";
+    if ("unavailable".equals(s)) return "unavailable";
+    return null;
+  }
+
+  private static String resolveWeeklyOrder(String sortBy) {
+    if (sortBy == null || sortBy.isBlank()) return "terminal_sn";
+    return switch (sortBy.trim().toLowerCase(Locale.ROOT)) {
+      case "days_fail" -> "days_fail";
+      case "days_ok" -> "days_ok";
+      case "slots_fail_total" -> "days_fail";
+      case "slots_ok_total" -> "days_ok";
+      case "score" -> "score";
+      default -> "terminal_sn";
+    };
+  }
+
+  private Query applyParams(Query q, Map<String, Object> params) {
+    for (Map.Entry<String, Object> e : params.entrySet()) {
+      q.setParameter(e.getKey(), e.getValue());
+    }
+    return q;
   }
 
   private static Integer toInt(Object o) {

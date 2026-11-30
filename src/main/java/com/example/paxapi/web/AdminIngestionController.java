@@ -1,6 +1,5 @@
 package com.example.paxapi.web;
 
-import com.example.paxapi.scheduler.GoinsightScheduler;
 import com.example.paxapi.scheduler.IngestionCoordinator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -14,7 +13,6 @@ import java.util.Map;
 public class AdminIngestionController {
 
   private final IngestionCoordinator coordinator;
-  private final GoinsightScheduler scheduler;
 
   /** Run manuel.
    *  full=true  -> force "full-history" pour CE run

@@ -19,15 +19,15 @@ public class KpiBootstrap implements CommandLineRunner {
         if (policyRepo.count() == 0) {
             KpiPolicy def = KpiPolicy.builder()
                     .name("DEFAULT")
-                    .useInternet(true)
                     .useTpeOn(true)
                     .useGeofence(true)
                     .useBattery(true)
-                    .usePrinter(true)
-                    .usePaper(true)
+                    .batteryMinPct(20)
+                    .status("active")
                     .dailyFailN(3)
                     .dailyX(48)
-                    .weeklyFailN(12)
+                    .weeklyFailSlots(12)
+                    .weeklyFailDays(1)
                     .weeklyX(336)
                     .build();
             def = policyRepo.save(def);

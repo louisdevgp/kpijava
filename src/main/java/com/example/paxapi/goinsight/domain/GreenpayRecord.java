@@ -1,18 +1,33 @@
 package com.example.paxapi.goinsight.domain;
 
-import jakarta.persistence.*;
-import lombok.*;
-import java.time.OffsetDateTime;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "goinsight_greenpay_record")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class GreenpayRecord {
 
   @Id
   @Column(name = "terminal_sn", length = 64, nullable = false)
   private String terminalSn;              // PK
+
+  @Column(name = "tid", length = 64)
+  private String tid;
 
   @Column(name = "merchant", length = 128)
   private String merchant;
@@ -23,44 +38,26 @@ public class GreenpayRecord {
   @Column(name = "status", length = 64)
   private String status;
 
-  @Column(name = "printer", length = 64)
-  private String printer;
-
   @Column(name = "location_raw", length = 128)
   private String locationRaw;
 
   private Double latitude;
   private Double longitude;
 
-  @Column(name = "geofence", length = 64)
-  private String geofence;
+  @Column(name = "geofence")
+  private Boolean geofence;
 
-  @Column(name = "battery_healthy", length = 64)
-  private String batteryHealthy;
+  @Column(name = "battery", precision = 5, scale = 2)
+  private BigDecimal battery;
 
-  // ⚠️ dans ta base la colonne s'appelle `offline_duration`
-  @Column(name = "offline_duration", length = 64)
-  private String offlineDuration;
+  @Column(name = "online_status")
+  private Integer onlineStatus;
 
-  @Column(name = "mobile_carrier", length = 64)
-  private String mobileCarrier;
+  @Column(name = "network", length = 32)
+  private String network;
 
-  @Column(name = "iccid", length = 64)
-  private String iccid;
-
-  // MariaDB/MySQL ont un mot-clé SIGNAL -> on quote le nom
-  @Column(name = "`signal`", length = 64)
-  private String signal;
-
-  // === NOUVELLES COLONNES BATTERIE ===
-  @Column(name = "is_charging")
-  private Boolean isCharging;
-
-  @Column(name = "battery_rate_avg", precision = 5, scale = 2)
-  private BigDecimal batteryRateAvg;
-
-  @Column(name = "battery_rate_consume", precision = 5, scale = 2)
-  private BigDecimal batteryRateConsume;
+  @Column(name = "mac_address", length = 64)
+  private String macAddress;
 
   // Géré par la DB (DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)
   @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)

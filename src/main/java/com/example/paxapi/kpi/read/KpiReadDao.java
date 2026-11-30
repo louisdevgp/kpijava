@@ -7,9 +7,25 @@ import java.time.LocalDate;
 
 public interface KpiReadDao {
 
-  Page<DailyRow> daily(LocalDate date, Pageable pageable);
+  Page<DailyRow> daily(LocalDate date, String search, String status, Pageable pageable);
 
-  Page<WeeklyRow> weekly(LocalDate weekStart, Pageable pageable);
+  Page<WeeklyRow> weekly(LocalDate weekStart, String search, String status, String sortBy, String order, Pageable pageable);
+
+  Counts dailyCounts(LocalDate date, String search, String status);
+
+  Counts weeklyCounts(LocalDate weekStart, String search, String status);
+
+  public static class Counts {
+    public long total;
+    public long available;
+    public long unavailable;
+
+    public Counts(long total, long available, long unavailable) {
+      this.total = total;
+      this.available = available;
+      this.unavailable = unavailable;
+    }
+  }
 
   /* === DTOs === */
   public static class DailyRow {
@@ -21,18 +37,14 @@ public interface KpiReadDao {
     public Integer checks;
     public Integer decision; // 1=OK,0=KO
     public Integer score;    // 0..100
-    public Boolean internetOk;
     public Boolean tpeOnOk;
     public Boolean geofenceOk;
     public Boolean batteryOk;
-    public Boolean printerOk;
-    public Boolean paperOk;
 
     public DailyRow(LocalDate date, String terminalSn, String merchant,
                     Integer okCount, Integer failCount, Integer checks,
                     Integer decision, Integer score,
-                    Boolean internetOk, Boolean tpeOnOk, Boolean geofenceOk,
-                    Boolean batteryOk, Boolean printerOk, Boolean paperOk) {
+                    Boolean tpeOnOk, Boolean geofenceOk, Boolean batteryOk) {
       this.date = date;
       this.terminalSn = terminalSn;
       this.merchant = merchant;
@@ -41,12 +53,9 @@ public interface KpiReadDao {
       this.checks = checks;
       this.decision = decision;
       this.score = score;
-      this.internetOk = internetOk;
       this.tpeOnOk = tpeOnOk;
       this.geofenceOk = geofenceOk;
       this.batteryOk = batteryOk;
-      this.printerOk = printerOk;
-      this.paperOk = paperOk;
     }
   }
 
