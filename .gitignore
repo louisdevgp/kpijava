@@ -37,3 +37,12 @@ application-local.yml
 application-dev.local.yml
 application-prod.local.yml
 .env
+
+# Config locale a la racine (chargee automatiquement par Spring Boot, contient des secrets)
+/application.yml
+/application.yaml
+/application.properties
+
+# Dumps de base et documents de travail a la racine (donnees potentiellement sensibles)
+/*.sql
+/*.pdf

@@ -1,0 +1,37 @@
+# Exemple de config locale : copier en ./application.yml (ignore par git) et remplir.
+# Ne jamais commiter de vraies cles.
+
+pax:
+  base-url: https://api.whatspos.com/p-market-api
+  key: <PAX_KEY>
+  secret: <PAX_SECRET>
+
+terminal:
+  ingestion:
+    time-zone: Africa/Abidjan
+    enabled: true
+    max-run-minutes: 25
+    fetch-api: true
+    search:
+      page-size: 200
+      max-pages: 50
+
+spring:
+  profiles:
+    active: dev
+  datasource:
+    url: jdbc:mysql://localhost:3306/devgp_paxws?useSSL=false
+    username: root
+    password: 
+
+auth:
+  jwt:
+    secret: <JWT_SECRET_32_CARACTERES_MINIMUM>
+  enabled: false
+
+app:
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+

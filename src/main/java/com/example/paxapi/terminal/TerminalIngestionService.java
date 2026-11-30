@@ -22,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -65,7 +64,11 @@ public class TerminalIngestionService {
   @PersistenceContext
   private EntityManager em;
 
-  @Transactional
+  /**
+   * Pas de transaction globale : chaque save() est sa propre transaction.
+   * Ainsi les appels HTTP PAX ne gardent pas une connexion DB ouverte pendant
+   * tout le run, et l'échec d'un terminal n'annule pas les autres.
+   */
   public int ingestAll() {
     List<String> serials = loadTerminalSerials();
     if (serials.isEmpty()) {
@@ -76,14 +79,19 @@ public class TerminalIngestionService {
     Set<String> whitelist = fetchWhitelistSerials();
     LocalDateTime bucket = floorTo30(LocalDateTime.now(zone()));
     int done = 0;
+    int failed = 0;
     for (String sn : serials) {
-      if (ingestOne(sn, whitelist, bucket)) done++;
+      try {
+        if (ingestOne(sn, whitelist, bucket)) done++;
+      } catch (Exception e) {
+        failed++;
+        log.warn("Terminal ingestion failed for {}: {}", sn, e.getMessage());
+      }
     }
-    log.info("Terminal ingestion done: {} terminals (bucket={})", done, bucket);
+    log.info("Terminal ingestion done: {} ok, {} failed (bucket={})", done, failed, bucket);
     return done;
   }
 
-  @Transactional
   public int ingestOne(String serialNo) {
     if (isBlank(serialNo)) return 0;
     Set<String> whitelist = fetchWhitelistSerials();
@@ -345,7 +353,7 @@ public class TerminalIngestionService {
     return null;
   }
 
-  private <T> T dataOrNull(Result<T> res, String where) {
+  private <T extends java.io.Serializable> T dataOrNull(Result<T> res, String where) {
     if (res == null) {
       log.warn("PAX result null ({})", where);
       return null;

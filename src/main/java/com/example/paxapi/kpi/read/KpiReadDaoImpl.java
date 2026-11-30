@@ -73,9 +73,9 @@ public class KpiReadDaoImpl implements KpiReadDao {
 
   @Override
   public Page<WeeklyRow> weekly(LocalDate weekStart, String search, String status, String sortBy, String order, Pageable pageable) {
-    // par defaut, semaine du jour courant (lundi)
+    // par defaut, semaine du jour courant (lundi ISO, comme les verrous et WEEKDAY() MySQL)
     LocalDate ws = (weekStart == null)
-        ? LocalDate.now().minusDays(LocalDate.now().getDayOfWeek().getValue() % 7)
+        ? LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
         : weekStart;
 
     Where where = weeklyWhere(ws, search, status);
@@ -151,7 +151,7 @@ public class KpiReadDaoImpl implements KpiReadDao {
   @Override
   public Counts weeklyCounts(LocalDate weekStart, String search, String status) {
     LocalDate ws = (weekStart == null)
-        ? LocalDate.now().minusDays(LocalDate.now().getDayOfWeek().getValue() % 7)
+        ? LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
         : weekStart;
     Where where = weeklyWhere(ws, search, status);
     long total = ((Number) applyParams(

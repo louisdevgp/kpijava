@@ -34,27 +34,32 @@ public class AuthService {
 
     public LoginResp login(LoginReq req) {
         var user = repo.findByEmail(req.email())
-                .orElseThrow(() -> new RuntimeException("Invalid credentials"));
+                .orElseThrow(InvalidCredentialsException::new);
         if (!user.isActive() || !encoder.matches(req.password(), user.getPasswordHash())) {
-            throw new RuntimeException("Invalid credentials");
+            throw new InvalidCredentialsException();
         }
 
         String token = jwt.create(Map.of("role", user.getRole()), user.getEmail());
         return new LoginResp(token, user.getEmail(), user.getRole());
     }
 
-    // utilitaire pour créer un user (pour seed)
-    public void createIfEmpty() {
-        if (repo.count() == 0) {
-            var u = UserAccount.builder()
-                    .email("ops@example.com")
-                    .fullname("Operations Manager")
-                    .username("ops")
-                    .passwordHash(encoder.encode("changeMe123"))
-                    .role("OPS_MANAGER")
-                    .isActive(true)
-                    .build();
-            repo.save(u);
-        }
+    /**
+     * Crée un premier compte si la table users est vide.
+     * Le mot de passe vient de la config (AUTH_SEED_PASSWORD) : aucun mot de passe par défaut.
+     * @return true si un compte a été créé
+     */
+    public boolean createIfEmpty(String email, String password) {
+        if (repo.count() > 0) return false;
+        if (password == null || password.isBlank()) return false;
+        var u = UserAccount.builder()
+                .email(email)
+                .fullname("Operations Manager")
+                .username(email.contains("@") ? email.substring(0, email.indexOf('@')) : email)
+                .passwordHash(encoder.encode(password))
+                .role("OPS_MANAGER")
+                .isActive(true)
+                .build();
+        repo.save(u);
+        return true;
     }
 }

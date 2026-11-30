@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
 @Component
@@ -20,7 +21,8 @@ public class IngestionCoordinator {
   @Value("${terminal.ingestion.max-run-minutes:25}")
   private int maxRunMinutes;
 
-  private volatile boolean running = false;
+  /** Verrou atomique : évite que deux déclenchements simultanés passent tous les deux. */
+  private final AtomicBoolean running = new AtomicBoolean(false);
   private volatile Instant startedAt = null;
   private volatile String reason = null;
   private volatile Integer lastCount = null;
@@ -45,33 +47,34 @@ public class IngestionCoordinator {
   }
 
   public Status status() {
-    long elapsed = (startedAt == null) ? 0 : Duration.between(startedAt, Instant.now()).getSeconds();
-    return new Status(running, reason, elapsed, lastCount, lastSuccess);
+    Instant s = startedAt;
+    long elapsed = (s == null) ? 0 : Duration.between(s, Instant.now()).getSeconds();
+    return new Status(running.get(), reason, elapsed, lastCount, lastSuccess);
   }
 
   /** Réinitialise le verrou si planté. */
   public void resetLock() {
     log.warn("Manual lock reset requested.");
-    running = false;
+    running.set(false);
     startedAt = null;
     reason = null;
   }
 
-  /** Lance une ingestion si pas déjà en cours. */
+  /**
+   * Lance une ingestion complète si aucune n'est en cours.
+   * Un run considéré comme bloqué (plus de max-run-minutes) ou force=true reprend la main.
+   */
   public boolean trigger(String triggerReason, boolean full, boolean force) {
-    // Anti chevauchement simple
-    if (running) {
-      long elapsedMin = (startedAt == null) ? 0 : Duration.between(startedAt, Instant.now()).toMinutes();
+    if (!running.compareAndSet(false, true)) {
+      Instant s = startedAt;
+      long elapsedMin = (s == null) ? 0 : Duration.between(s, Instant.now()).toMinutes();
       if (!force && elapsedMin < maxRunMinutes) {
         log.info("Ingestion skipped (already running, elapsed={} min, reason={})", elapsedMin, reason);
         return false;
       }
-      if (force) {
-        log.warn("Forcing ingestion while previous run marked running (elapsed={} min).", elapsedMin);
-      }
+      log.warn("Taking over ingestion lock (force={}, elapsed={} min, previous reason={}).", force, elapsedMin, reason);
     }
 
-    running = true;
     startedAt = Instant.now();
     reason = triggerReason;
     lastCount = null;
@@ -88,7 +91,7 @@ public class IngestionCoordinator {
       log.error("Ingestion failed (reason={}, full={})", triggerReason, full, ex);
       return false;
     } finally {
-      running = false;
+      running.set(false);
     }
   }
 

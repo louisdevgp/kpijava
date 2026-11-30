@@ -20,7 +20,7 @@ public class MetricsController {
   @GetMapping("/summary/latest")
   public Map<String, Object> latest(@RequestParam(required = false) Long policyId) {
     LocalDate yesterday = LocalDate.now().minusDays(1);
-    LocalDate weekStart = LocalDate.now().minusDays(LocalDate.now().getDayOfWeek().getValue() % 7);
+    LocalDate weekStart = LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
 
     KpiReadDao.Counts daily = kpiReadDao.dailyCounts(yesterday, null, "all");
     KpiReadDao.Counts weekly = kpiReadDao.weeklyCounts(weekStart, null, "all");

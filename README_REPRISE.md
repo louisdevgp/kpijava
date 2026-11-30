@@ -90,8 +90,14 @@ npm run dev
 ```
 
 ## Points d’attention
-- `application.example.yml` contient des valeurs directes (PAX + DB). À sécuriser avant prod.
-- `application.example.yml` n’est pas chargé automatiquement par Spring Boot (copier en `application.yml` ou utiliser env vars).
+- `application.example.yml` contient des valeurs fictives : le copier en `./application.yml` (ignoré par git) et le remplir, ou utiliser les variables d’environnement.
+- Les anciennes clés PAX ont été publiées dans l’historique git (commit `1c3bb6d`) : elles doivent être régénérées dans la console PAX.
+- Variables d’environnement de sécurité :
+  - `JWT_SECRET` : au moins 32 caractères. Sinon une clé aléatoire est générée à chaque démarrage (les tokens expirent au redémarrage).
+  - `AUTH_ENABLED=true` (ou profil `prod`) pour exiger un token sur `/api/**`.
+  - `AUTH_SEED_PASSWORD` (+ `AUTH_SEED_EMAIL`) : crée un premier compte seulement si la table `users` est vide. Plus de mot de passe par défaut.
+- Les vues `vw_tpe_daily_kpi` / `vw_tpe_weekly_kpi` ne sont pas dans les migrations : sans elles, `/api/availability`, `/api/export` et `/api/metrics` échouent.
+- Flyway n’est pas branché : les scripts `db/migration` ne s’exécutent pas automatiquement.
 
 ## TODO court
 - Vérifier que la DB locale est recréée avec le nouveau schéma.

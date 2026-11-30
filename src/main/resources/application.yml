@@ -62,9 +62,12 @@ spring:
 
 auth:
   jwt:
-    secret: ${JWT_SECRET:}
+    secret: ${JWT_SECRET:}          # >= 32 caracteres, sinon cle aleatoire a chaque demarrage
     ttlMillis: 86400000
   enabled: ${AUTH_ENABLED:false}
+  seed:                             # compte cree seulement si la table users est vide
+    email: ${AUTH_SEED_EMAIL:ops@example.com}
+    password: ${AUTH_SEED_PASSWORD:}
 
 app:
   cors:

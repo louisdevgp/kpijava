@@ -2,13 +2,14 @@ package com.example.paxapi.kpi.web;
 
 import com.example.paxapi.kpi.domain.KpiPolicy;
 import com.example.paxapi.kpi.service.KpiPolicyService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
-import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping("/api/kpi/policies")
@@ -16,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 public class KpiController {
 
   private final KpiPolicyService svc;
+  private final ObjectMapper objectMapper;
 
   @GetMapping
   public Page<KpiPolicy> list(Pageable pageable) {
@@ -48,21 +50,15 @@ public class KpiController {
     return ResponseEntity.noContent().build();
   }
 
-  // Export JSON (pour bouton "Exporter" côté front)
+  // Export JSON complet de la policy (bouton "Exporter" côté front)
   @GetMapping("/{id}/export")
-  public ResponseEntity<byte[]> export(@PathVariable Long id) {
+  public ResponseEntity<byte[]> export(@PathVariable Long id) throws JsonProcessingException {
     var policy = svc.get(id).orElse(null);
     if (policy == null) return ResponseEntity.notFound().build();
-    String json = toJson(policy);
+    byte[] json = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(policy);
     return ResponseEntity.ok()
         .contentType(MediaType.APPLICATION_JSON)
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=policy-" + id + ".json")
-        .body(json.getBytes(StandardCharsets.UTF_8));
-  }
-
-  private String toJson(KpiPolicy p) {
-    // Simple (pas d’ObjectMapper pour éviter les deps ici)
-    // Si tu as Jackson, remplace par new ObjectMapper().writeValueAsString(p)
-    return "{ \"id\":" + p.getId() + " }";
+        .body(json);
   }
 }
