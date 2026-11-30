@@ -31,3 +31,12 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Config locale / secrets a la racine (chargee automatiquement par Spring Boot)
+/application.yml
+/application.yaml
+/application.properties
+# Jars de prod telecharges, dumps et documents de travail
+/*.jar
+/*.sql
+/*.pdf

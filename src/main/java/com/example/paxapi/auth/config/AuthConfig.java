@@ -11,7 +11,7 @@ import com.example.paxapi.auth.utils.JwtUtil;
 public class AuthConfig {
   @Bean
   public JwtUtil jwtUtil(
-      @Value("${auth.jwt.secret:mySecretKey123456789012345678902}") String secret,
+      @Value("${auth.jwt.secret:}") String secret,               // JWT_SECRET (>= 32 caracteres)
       @Value("${auth.jwt.ttlMillis:86400000}") long ttlMillis // 24h
   ) {
     return new JwtUtil(secret, ttlMillis);
